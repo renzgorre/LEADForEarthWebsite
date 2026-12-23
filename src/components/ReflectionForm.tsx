@@ -232,7 +232,8 @@ export default function ReflectionForm({
         </h1>
         <p className="text-[16px] leading-relaxed max-w-xl mx-auto" style={{ color: "var(--text-muted)" }}>
           For <strong>{projectTitle}</strong> at {schoolName}. Every question is optional, and
-          honest beats polished. Nothing here is published without the committee&apos;s review.
+          honest beats polished. Nothing here is published without the committee&apos;s review, so if your
+          report is already public, saving takes it offline until they approve it again.
         </p>
       </div>
 

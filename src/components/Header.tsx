@@ -5,11 +5,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+const PAGES = [
+  { href: "/", label: "Home" },
+  { href: "/guidelines", label: "Guidelines" },
+  { href: "/community", label: "Community" },
+  { href: "/progress", label: "Progress" },
+];
+
 export default function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const onGuidelines = pathname === "/guidelines";
-  const onCommunity = pathname === "/community";
   const onReport = pathname === "/report";
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -22,9 +27,12 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
+  // Close the menu on navigation.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
     setMenuOpen(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -78,59 +86,23 @@ export default function Header() {
 
           {/* Desktop nav; page-level only */}
           <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
-            <Link
-              href="/"
-              aria-current={isHome ? "page" : undefined}
-              className="px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors duration-200"
-              style={{
-                color: isHome ? "var(--brand)" : "var(--text-body)",
-                backgroundColor: isHome ? "var(--overlay-brand-hover)" : "transparent",
-              }}
-              onMouseEnter={(e) => {
-                if (!isHome) e.currentTarget.style.backgroundColor = "var(--overlay-hover)";
-              }}
-              onMouseLeave={(e) => {
-                if (!isHome) e.currentTarget.style.backgroundColor = "transparent";
-              }}
-            >
-              Home
-            </Link>
-
-            <Link
-              href="/guidelines"
-              aria-current={onGuidelines ? "page" : undefined}
-              className="px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors duration-200"
-              style={{
-                color: onGuidelines ? "var(--brand)" : "var(--text-body)",
-                backgroundColor: onGuidelines ? "var(--overlay-brand-hover)" : "transparent",
-              }}
-              onMouseEnter={(e) => {
-                if (!onGuidelines) e.currentTarget.style.backgroundColor = "var(--overlay-hover)";
-              }}
-              onMouseLeave={(e) => {
-                if (!onGuidelines) e.currentTarget.style.backgroundColor = "transparent";
-              }}
-            >
-              Guidelines
-            </Link>
-
-            <Link
-              href="/community"
-              aria-current={onCommunity ? "page" : undefined}
-              className="px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors duration-200"
-              style={{
-                color: onCommunity ? "var(--brand)" : "var(--text-body)",
-                backgroundColor: onCommunity ? "var(--overlay-brand-hover)" : "transparent",
-              }}
-              onMouseEnter={(e) => {
-                if (!onCommunity) e.currentTarget.style.backgroundColor = "var(--overlay-hover)";
-              }}
-              onMouseLeave={(e) => {
-                if (!onCommunity) e.currentTarget.style.backgroundColor = "transparent";
-              }}
-            >
-              Community
-            </Link>
+            {PAGES.map(({ href, label }) => {
+              const here = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={here ? "page" : undefined}
+                  className={`px-3 lg:px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors duration-200 ${
+                    here
+                      ? "text-[color:var(--brand)] bg-[color:var(--overlay-brand-hover)]"
+                      : "text-[color:var(--text-body)] hover:bg-[color:var(--overlay-hover)]"
+                  }`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
 
             <Link
               href="/report"
@@ -217,42 +189,22 @@ export default function Header() {
         </div>
 
         <nav className="px-4 py-4" aria-label="Mobile">
-          <Link
-            href="/"
-            onClick={() => setMenuOpen(false)}
-            aria-current={isHome ? "page" : undefined}
-            className="block px-3 py-3 rounded-xl text-[15px] font-medium transition-colors"
-            style={{
-              color: isHome ? "var(--brand)" : "var(--text-body)",
-              backgroundColor: isHome ? "var(--overlay-brand-hover)" : "transparent",
-            }}
-          >
-            Home
-          </Link>
-          <Link
-            href="/guidelines"
-            aria-current={onGuidelines ? "page" : undefined}
-            onClick={() => setMenuOpen(false)}
-            className="block px-3 py-3 rounded-xl text-[15px] font-medium transition-colors"
-            style={{
-              color: onGuidelines ? "var(--brand)" : "var(--text-body)",
-              backgroundColor: onGuidelines ? "var(--overlay-brand-hover)" : "transparent",
-            }}
-          >
-            Guidelines
-          </Link>
-          <Link
-            href="/community"
-            aria-current={onCommunity ? "page" : undefined}
-            onClick={() => setMenuOpen(false)}
-            className="block px-3 py-3 rounded-xl text-[15px] font-medium transition-colors"
-            style={{
-              color: onCommunity ? "var(--brand)" : "var(--text-body)",
-              backgroundColor: onCommunity ? "var(--overlay-brand-hover)" : "transparent",
-            }}
-          >
-            Community
-          </Link>
+          {PAGES.map(({ href, label }) => {
+            const here = pathname === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setMenuOpen(false)}
+                aria-current={here ? "page" : undefined}
+                className={`block px-3 py-3 rounded-xl text-[15px] font-medium transition-colors ${
+                  here ? "text-[color:var(--brand)] bg-[color:var(--overlay-brand-hover)]" : "text-[color:var(--text-body)]"
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
 
           <div className="px-3 pt-4">
             <Link

@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { noSubscribe, readCurrentLang } from "@/lib/language";
 
 // Small toast that only surfaces when the site is currently being translated
 // (googtrans cookie present). Users can dismiss for the session; the state
 // resets on reload so a fresh translation shows the disclaimer again.
 export default function TranslationDisclaimer() {
-  const [active, setActive] = useState<string | null>(null);
+  const active = useSyncExternalStore(noSubscribe, readCurrentLang, () => "en") !== "en";
   const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    const match = document.cookie.match(/googtrans=\/en\/([^;]+)/);
-    setActive(match ? match[1] : null);
-  }, []);
 
   if (!active || dismissed) return null;
 

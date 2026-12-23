@@ -74,6 +74,7 @@ export default async function ReflectPage({
       editToken: true,
       schoolName: true,
       projectTitle: true,
+      impact: true,
       reflection: true,
     },
   });
@@ -101,13 +102,20 @@ export default async function ReflectPage({
             projectTitle={report.projectTitle}
             schoolName={report.schoolName}
             alreadyFiled={Boolean(report.reflection)}
-            initial={toValues(report.reflection)}
+            initial={withContinuing(toValues(report.reflection), report.impact)}
           />
         )}
       </main>
       <Footer />
     </>
   );
+}
+
+// The report already asked whether the activity will continue.
+function withContinuing(values: ReflectionValues, impact: unknown): ReflectionValues {
+  const answer = (impact as { continuing?: unknown } | null)?.continuing;
+  if (values.lessons.continuing || typeof answer !== "string") return values;
+  return { ...values, lessons: { ...values.lessons, continuing: answer } };
 }
 
 // Prefill from an existing reflection so a revisit edits rather than restarts.

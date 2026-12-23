@@ -1,7 +1,6 @@
 import dynamic from "next/dynamic";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
-import SectionNav from "@/components/SectionNav";
 import SkipLink from "@/components/SkipLink";
 
 const AboutUs     = dynamic(() => import("@/components/AboutUs"));
@@ -15,11 +14,10 @@ export default function Home() {
     <>
       <SkipLink />
       <Header />
-      <SectionNav />
       <main id="main" tabIndex={-1} className="pt-[68px] focus:outline-none">
         <Hero />
-        <AboutUs />
         <WhatWeDo />
+        <AboutUs />
         <Foundations />
         <Contact />
       </main>

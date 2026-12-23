@@ -147,7 +147,7 @@ export default function TermsPage() {
 
             <Section num="6" title="Personal data">
               <p>
-                We collect your name, role, email address, and optionally your phone number,
+                We collect your name, role, and email address,
                 together with the content of your report. We use this to process and publish
                 reports, to contact you about your submission, and to compile district level
                 summaries. Files you upload are stored with Cloudinary, a third party service, and

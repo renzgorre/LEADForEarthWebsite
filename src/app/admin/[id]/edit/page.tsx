@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { EditReportForm } from "./form";
 
@@ -8,6 +9,7 @@ export default async function EditReportPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
   const report = await prisma.report.findUnique({ where: { id } });
   if (!report) notFound();
@@ -28,7 +30,6 @@ export default async function EditReportPage({
     totalParticipants: report.totalParticipants?.toString() ?? "",
     submitterName: report.submitterName,
     submitterRole: report.submitterRole,
-    submitterPhone: report.submitterPhone ?? "",
   };
 
   return (

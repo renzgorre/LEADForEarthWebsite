@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import nodemailer from "nodemailer";
-import { auth } from "@/lib/auth";
+import { getAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
 const transporter = nodemailer.createTransport({
@@ -27,17 +27,9 @@ export async function sendReply(
   inquiryId: string,
   body: string
 ): Promise<{ error?: string; ok?: boolean }> {
-  const session = await auth();
-  const authorEmail = session?.user?.email?.toLowerCase();
-  const authorName = session?.user?.name ?? null;
-  if (!authorEmail) return { error: "Unauthorized" };
-
-  // Extra defense-in-depth: only admins can send replies (layout already gates).
-  const admin = await prisma.adminUser.findUnique({
-    where: { email: authorEmail },
-    select: { id: true },
-  });
+  const admin = await getAdmin();
   if (!admin) return { error: "Unauthorized" };
+  const { email: authorEmail, name: authorName } = admin;
 
   const trimmed = body.trim();
   if (!trimmed) return { error: "Reply cannot be empty." };
@@ -105,8 +97,7 @@ export async function sendReply(
 }
 
 export async function archiveInquiry(inquiryId: string): Promise<{ error?: string; ok?: boolean }> {
-  const session = await auth();
-  if (!session?.user?.email) return { error: "Unauthorized" };
+  if (!(await getAdmin())) return { error: "Unauthorized" };
 
   try {
     await prisma.inquiry.update({

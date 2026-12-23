@@ -8,6 +8,7 @@ import { countryForSchool } from "@/lib/schoolCountry";
 import { currencyForCountry, isCurrencyCode } from "@/data/currencies";
 import { sendReportConfirmation } from "@/lib/mail";
 import { TERMS_VERSION } from "@/lib/terms";
+import { forSending, problemsIn, readForm } from "@/components/report/formState";
 
 // Coerce a "" | number-ish string to Int | null for DB columns.
 function toInt(v: unknown): number | null {
@@ -68,30 +69,35 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const data = await req.json();
-
-  if (!data?.overview?.schoolName || !data?.overview?.projectTitle) {
-    return NextResponse.json(
-      { error: "School name and project title are required." },
-      { status: 400 }
-    );
-  }
+  const sent = await req.json().catch(() => null);
 
   // Enforced here, not just in the UI. A record that the terms were accepted is
   // only worth something if it cannot be bypassed by posting straight to the
   // API. The version check also catches a stale tab left open across an update.
-  if (data.termsAccepted !== true) {
+  if (sent?.termsAccepted !== true) {
     return NextResponse.json(
       { error: "Please accept the Report Submission Terms before submitting." },
       { status: 400 }
     );
   }
-  if (data.termsVersion !== TERMS_VERSION) {
+  if (sent.termsVersion !== TERMS_VERSION) {
     return NextResponse.json(
       { error: "The submission terms have been updated. Please reload the page and review them." },
       { status: 409 }
     );
   }
+
+  // Same rules as the form, so every stored report can be added up. A page left
+  // open from before a question was added is told what is missing.
+  const form = readForm(sent);
+  const missing = problemsIn(form);
+  if (missing.length) {
+    return NextResponse.json(
+      { error: `${missing[0].message} If you can't find this question, reload the page. Your answers are saved.` },
+      { status: 400 }
+    );
+  }
+  const data = forSending(form);
 
   const editToken = randomBytes(24).toString("base64url");
 
@@ -107,7 +113,6 @@ export async function POST(req: NextRequest) {
         submitterRole: String(data.submitter?.role ?? ""),
         // Source of truth: the verified Google session email, never the client payload.
         submitterEmail: sessionEmail,
-        submitterPhone: data.submitter?.phone || null,
 
         schoolName,
         // Resolved server-side: the client can't be trusted to label a sector,
@@ -134,18 +139,13 @@ export async function POST(req: NextRequest) {
         totalParticipants: toInt(data.participation?.total),
 
         // Store impact as JSON; the shape mirrors the form so admin can render it back.
-        impact: data.impact ?? {},
+        impact: data.impact,
 
-        // Effectiveness stored as-is (array of {criteria, rating, remarks})
-        effectiveness: data.effectiveness ?? [],
+        effectiveness: data.effectiveness,
 
         digitalPlatforms: pickedKeys(data.digitalAdvocacy?.platforms),
         digitalPlatformOther: data.digitalAdvocacy?.platformOther || null,
         hashtagUsed: data.digitalAdvocacy?.hashtagUsed || null,
-        hashtagEffectiveness: data.digitalAdvocacy?.hashtagEffectiveness || null,
-        reachReactions: toInt(data.digitalAdvocacy?.reach?.reactions),
-        reachComments: toInt(data.digitalAdvocacy?.reach?.comments),
-        reachShares: toInt(data.digitalAdvocacy?.reach?.shares),
         reachViews: toInt(data.digitalAdvocacy?.reach?.views),
         postLinks: data.digitalAdvocacy?.postLinks || null,
 

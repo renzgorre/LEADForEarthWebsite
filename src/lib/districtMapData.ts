@@ -7,6 +7,7 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import topology from "world-atlas/countries-50m.json";
 import { PLACES_BY_COUNTRY, type LabelPos, type PlaceKind } from "@/data/places";
 import { LEAD_SCHOOLS } from "@/data/schools";
+import { canonicalSchoolName } from "@/lib/schoolCountry";
 
 type CountryProps = { name: string };
 
@@ -114,7 +115,8 @@ export function buildDistrictMapData(): MapData {
   const world = feature(topo, countries) as unknown as FeatureCollection<Geometry, CountryProps>;
 
   const projection = geoMercator().fitSize([width, height], BOUNDS);
-  const pathFn = geoPath(projection);
+  // Two decimals is far below a pixel at the sizes we draw, and keeps pages small.
+  const pathFn = geoPath(projection).digits(2);
   const project = (lng: number, lat: number): [number, number] =>
     projection([lng, lat]) ?? [0, 0];
 
@@ -167,4 +169,25 @@ export function buildDistrictMapData(): MapData {
   });
 
   return { width, height, countries: mapCountries, labels, pins, places, schools };
+}
+
+export type SchoolOutline = {
+  d: string;
+  bbox: BBox;
+  schoolPoint: { x: number; y: number } | null;
+};
+
+// The school's country outline and pin, used behind a report.
+export function outlineForSchool(country: string | null, schoolName: string): SchoolOutline | null {
+  if (!country) return null;
+  const map = buildDistrictMapData();
+  const match = map.countries.find((c) => c.leadCountry === country);
+  if (!match?.bbox) return null;
+  const name = canonicalSchoolName(schoolName.trim()).toLowerCase();
+  const school = map.schools.find((s) => s.country === country && s.name.toLowerCase() === name);
+  return {
+    d: match.d,
+    bbox: match.bbox,
+    schoolPoint: school ? { x: school.x, y: school.y } : null,
+  };
 }

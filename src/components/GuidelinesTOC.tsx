@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Section = { id: string; num: string; title: string };
+type Section = { id: string; title: string };
 
 export default function GuidelinesTOC({ sections }: { sections: readonly Section[] }) {
   const [active, setActive] = useState<string>(sections[0]?.id ?? "");
@@ -30,33 +30,23 @@ export default function GuidelinesTOC({ sections }: { sections: readonly Section
   }, [sections]);
 
   return (
-    <nav aria-label="Guidelines contents" className="relative">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] mb-5 pl-4" style={{ color: "var(--text-subtle)" }}>
-        Contents
+    <nav aria-label="On this page">
+      <p className="text-[15px] font-bold mb-3 px-4" style={{ color: "var(--text-heading)" }}>
+        On this page
       </p>
-      {/* Vertical rail */}
-      <div className="absolute left-3 top-9 bottom-0 w-px" style={{ backgroundColor: "var(--border-input)" }} aria-hidden="true" />
-
       <ul className="space-y-1">
         {sections.map((s) => {
           const isActive = active === s.id;
           return (
-            <li key={s.id} className="relative">
-              {/* Active indicator dot on the rail */}
-              <span
-                className="absolute left-3 top-3 -translate-x-1/2 w-2 h-2 rounded-full transition-all duration-300"
-                style={{
-                  backgroundColor: isActive ? "var(--brand)" : "transparent",
-                  boxShadow: isActive ? "0 0 0 4px var(--border-brand-soft)" : "none",
-                }}
-                aria-hidden="true"
-              />
+            <li key={s.id}>
               <a
                 href={`#${s.id}`}
-                className="block pl-8 pr-2 py-1.5 text-sm rounded-lg transition-colors"
+                aria-current={isActive ? "location" : undefined}
+                className="block px-4 py-2 text-[15px] rounded-xl transition-colors hover:bg-[color:var(--overlay-brand-hover)]"
                 style={{
-                  color: isActive ? "var(--brand)" : "var(--text-muted)",
-                  fontWeight: isActive ? 600 : 500,
+                  color: isActive ? "var(--brand)" : "var(--text-body)",
+                  backgroundColor: isActive ? "var(--surface-accent)" : undefined,
+                  fontWeight: isActive ? 700 : 500,
                 }}
               >
                 {s.title}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { SDG_GOALS } from "@/data/sdgs";
 import { ClickableRow } from "./clickable-row";
@@ -24,6 +25,8 @@ function formatDate(d: Date | null): string {
 }
 
 export default async function AdminHome() {
+  await requireAdmin();
+
   const [reports, totalReports, reportsWithReflection, totalParticipantsAgg] = await Promise.all([
     prisma.report.findMany({
       orderBy: { createdAt: "desc" },

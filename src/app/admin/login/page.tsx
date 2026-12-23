@@ -1,5 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import { signIn, auth } from "@/lib/auth";
+import { safeAdminCallback } from "@/lib/callbackUrl";
 import { redirect } from "next/navigation";
 
 export const metadata = {
@@ -13,10 +15,10 @@ export default async function AdminLoginPage({
 }) {
   const params = await searchParams;
   const session = await auth();
-  if (session) redirect(params.callbackUrl ?? "/admin");
+  const callbackUrl = safeAdminCallback(params.callbackUrl);
+  if (session) redirect(callbackUrl);
 
   const error = params.error;
-  const callbackUrl = params.callbackUrl ?? "/admin";
 
   return (
     <main
@@ -99,13 +101,13 @@ export default async function AdminLoginPage({
         </div>
 
         <div className="mt-8 text-center">
-          <a
+          <Link
             href="/"
             className="text-[13px] font-medium transition-colors"
             style={{ color: "var(--brand-mid)" }}
           >
             ← Back to LEADForEarth
-          </a>
+          </Link>
         </div>
       </div>
     </main>

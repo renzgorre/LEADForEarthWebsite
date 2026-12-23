@@ -1,14 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function addAdmin(formData: FormData): Promise<{ error?: string; ok?: boolean }> {
-  const session = await auth();
-  if (!session?.user?.email) return { error: "Unauthorized" };
+  if (!(await getAdmin())) return { error: "Unauthorized" };
 
   const emailRaw = String(formData.get("email") ?? "").trim().toLowerCase();
   const name = String(formData.get("name") ?? "").trim() || null;
@@ -29,13 +28,13 @@ export async function addAdmin(formData: FormData): Promise<{ error?: string; ok
 }
 
 export async function removeAdmin(id: string): Promise<{ error?: string; ok?: boolean }> {
-  const session = await auth();
-  if (!session?.user?.email) return { error: "Unauthorized" };
+  const admin = await getAdmin();
+  if (!admin) return { error: "Unauthorized" };
 
   // Guard: don't let an admin lock themselves out.
   const target = await prisma.adminUser.findUnique({ where: { id }, select: { email: true } });
   if (!target) return { error: "Admin not found." };
-  if (target.email.toLowerCase() === session.user.email.toLowerCase()) {
+  if (target.email.toLowerCase() === admin.email) {
     return { error: "You can't remove your own admin access." };
   }
 

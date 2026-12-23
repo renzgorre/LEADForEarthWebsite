@@ -8,39 +8,41 @@
     "start": "next start",
     "lint": "eslint",
     "optimize:images": "node scripts/optimize-images.mjs",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@prisma/adapter-neon": "^7.9.1",
-    "@prisma/client": "^7.9.1",
+    "@prisma/adapter-neon": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@types/d3-geo": "^3.1.1",
     "@types/topojson-client": "^3.1.5",
     "@vercel/analytics": "^2.0.1",
     "d3-geo": "^3.1.1",
     "dotenv": "^17.4.2",
-    "libphonenumber-js": "^1.13.10",
-    "next": "16.2.9",
+    "next": "^16.5.3",
     "next-auth": "^5.0.0-beta.32",
-    "nodemailer": "^9.0.3",
-    "prisma": "^7.9.1",
+    "nodemailer": "^11.1.0",
+    "prisma": "^7.10.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2",
-    "ws": "^8.21.3"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
-    "@types/nodemailer": "^8.0.1",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/ws": "^8.18.1",
     "eslint": "^9",
-    "eslint-config-next": "16.2.9",
+    "eslint-config-next": "^16.5.3",
     "playwright": "^1.62.1",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

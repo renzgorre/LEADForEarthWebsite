@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
 function fmtRelative(d: Date): string {
@@ -20,6 +21,8 @@ const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }
 };
 
 export default async function InquiriesListPage() {
+  await requireAdmin();
+
   const [inquiries, counts] = await Promise.all([
     prisma.inquiry.findMany({
       orderBy: { createdAt: "desc" },

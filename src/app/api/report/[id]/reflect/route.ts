@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { revalidatePublicReport } from "@/lib/revalidatePublic";
 
 // Constant-time string compare. The token is a bearer credential, so a plain
 // === would leak its prefix through response timing.
@@ -82,7 +83,14 @@ export async function POST(
         where: { id },
         data: { hasReflections: true },
       }),
+      // The form promises nothing is published without review, so a change to
+      // an approved report sends it back to the committee.
+      prisma.report.updateMany({
+        where: { id, status: "approved" },
+        data: { status: "pending" },
+      }),
     ]);
+    revalidatePublicReport(id);
 
     return NextResponse.json({ success: true });
   } catch (err) {
