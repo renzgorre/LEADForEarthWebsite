@@ -172,9 +172,9 @@ export default function FileUpload({
 
   return (
     <div>
-      <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-body)" }}>
+      <p className="text-[16px] font-semibold leading-snug mb-1.5" style={{ color: "var(--text-heading)" }}>
         {label}
-      </label>
+      </p>
 
       <div
         onDragOver={(e) => {
@@ -187,9 +187,9 @@ export default function FileUpload({
           setDragging(false);
           if (canAdd) handleFiles(e.dataTransfer.files);
         }}
-        className="rounded-xl border border-dashed transition-colors"
+        className="rounded-2xl border-2 border-dashed transition-colors"
         style={{
-          borderColor: dragging ? "var(--brand)" : "var(--border-input)",
+          borderColor: dragging ? "var(--brand)" : "var(--border-strong)",
           backgroundColor: dragging ? "var(--surface-accent)" : "var(--surface)",
           opacity: canAdd ? 1 : 0.6,
         }}
@@ -198,7 +198,7 @@ export default function FileUpload({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={!canAdd}
-          className="w-full px-4 py-7 flex flex-col items-center gap-1.5 text-center rounded-xl disabled:cursor-not-allowed"
+          className="w-full px-4 py-7 flex flex-col items-center gap-1.5 text-center rounded-2xl cursor-pointer disabled:cursor-not-allowed"
         >
           <svg
             viewBox="0 0 24 24"
@@ -214,10 +214,10 @@ export default function FileUpload({
             <path d="M7.5 8.5 12 4l4.5 4.5" />
             <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" />
           </svg>
-          <span className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
+          <span className="text-[16px] font-semibold" style={{ color: "var(--text-primary)" }}>
             {slotsLeft > 0 ? "Choose files or drag them here" : `Limit reached (${MAX_FILES} files)`}
           </span>
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+          <span className="text-[15px]" style={{ color: "var(--text-muted)" }}>
             Photos, PDFs, Word, Excel, PowerPoint. Up to {formatBytes(MAX_FILE_BYTES)} each.
           </span>
         </button>
@@ -267,12 +267,12 @@ export default function FileUpload({
                   href={viewUrl(file)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-sm truncate hover:underline"
+                  className="block text-[16px] truncate hover:underline"
                   style={{ color: "var(--text-primary)" }}
                 >
                   {file.name}
                 </a>
-                <span className="block text-xs" style={{ color: "var(--text-muted)" }}>
+                <span className="block text-[15px]" style={{ color: "var(--text-muted)" }}>
                   {formatBytes(file.bytes)}
                 </span>
               </span>
@@ -282,7 +282,7 @@ export default function FileUpload({
                 onClick={() => handleRemove(file)}
                 disabled={disabled}
                 aria-label={`Remove ${file.name}`}
-                className="shrink-0 p-1.5 rounded-lg transition-colors disabled:opacity-50"
+                className="shrink-0 p-3 -m-1.5 rounded-lg cursor-pointer transition-colors disabled:opacity-50"
                 style={{ color: "var(--text-muted)" }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = "var(--danger-fg)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-muted)"; }}
@@ -301,7 +301,7 @@ export default function FileUpload({
               style={{ backgroundColor: "var(--surface)", borderColor: "var(--border-input)" }}
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-sm truncate" style={{ color: "var(--text-primary)" }}>
+                <span className="block text-[16px] truncate" style={{ color: "var(--text-primary)" }}>
                   {p.name}
                 </span>
                 <span
@@ -314,7 +314,7 @@ export default function FileUpload({
                   />
                 </span>
               </span>
-              <span className="shrink-0 text-xs tabular-nums" style={{ color: "var(--text-muted)" }}>
+              <span className="shrink-0 text-[15px] tabular-nums" style={{ color: "var(--text-muted)" }}>
                 {p.progress}%
               </span>
             </li>
@@ -323,11 +323,11 @@ export default function FileUpload({
       )}
 
       <div className="flex items-start justify-between gap-3 mt-1.5">
-        <p className="text-xs" style={{ color: error ? "var(--danger-fg)" : "var(--text-muted)" }}>
+        <p role={error ? "alert" : undefined} className="text-[15px]" style={{ color: error ? "var(--danger-fg)" : "var(--text-muted)" }}>
           {error || hint}
         </p>
         {value.length > 0 && (
-          <p className="text-xs shrink-0 tabular-nums" style={{ color: "var(--text-subtle)" }}>
+          <p className="text-[15px] shrink-0 tabular-nums" style={{ color: "var(--text-muted)" }}>
             {value.length} / {MAX_FILES} files, {formatBytes(usedBytes)}
           </p>
         )}

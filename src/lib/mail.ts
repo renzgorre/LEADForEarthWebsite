@@ -81,7 +81,7 @@ export async function sendReportConfirmation(opts: {
     "",
     "Keep this link. It's the only way back into your reflection, and it doesn't expire.",
     "",
-    `View your report: ${reportUrl}`,
+    `Once the committee approves your report, it will be public here: ${reportUrl}`,
     "",
     "Thank you for taking part.",
     "The LEADForEarth Committee",
@@ -110,7 +110,8 @@ export async function sendReportConfirmation(opts: {
       </p>
       <hr style="border:none;border-top:1px solid #e5e5e5;margin:24px 0" />
       <p style="font-size:13px">
-        <a href="${reportUrl}" style="color:${BRAND}">View your submitted report</a>
+        Once the committee approves your report, it will be public
+        <a href="${reportUrl}" style="color:${BRAND}">on this page</a>.
       </p>
       <p style="font-size:13px;color:#666">
         Thank you for taking part.<br />The LEADForEarth Committee

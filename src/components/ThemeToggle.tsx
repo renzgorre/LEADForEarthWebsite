@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 // Reads the current effective theme. The default (no data-theme on <html>)
 // follows the OS via CSS media query, so we consult matchMedia when no
@@ -8,7 +8,6 @@ import { useEffect, useState } from "react";
 type Theme = "light" | "dark";
 
 function readTheme(): Theme {
-  if (typeof document === "undefined") return "light";
   const attr = document.documentElement.getAttribute("data-theme");
   if (attr === "dark" || attr === "light") return attr;
   return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -25,51 +24,37 @@ function applyTheme(next: Theme) {
   }
 }
 
+// The theme lives in the DOM (data-theme) with the OS setting as fallback, so
+// watch both rather than keeping a second copy in state.
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener("change", onChange);
+  return () => {
+    observer.disconnect();
+    media.removeEventListener("change", onChange);
+  };
+}
+
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
+  // Null until hydrated: the server can't know the visitor's theme.
+  const theme = useSyncExternalStore<Theme | null>(subscribe, readTheme, () => null);
+  const mounted = theme !== null;
 
   useEffect(() => {
-    // On mount: if the user has a stored override, apply it (this sets
-    // data-theme, overriding the CSS media-query default). Otherwise sync
-    // our display state to whatever CSS is currently showing.
-    let stored: string | null = null;
     try {
-      stored = localStorage.getItem("lfe-theme");
+      const stored = localStorage.getItem("lfe-theme");
+      if (stored === "dark" || stored === "light") {
+        document.documentElement.setAttribute("data-theme", stored);
+      }
     } catch {
       /* storage disabled */
     }
-    if (stored === "dark" || stored === "light") {
-      document.documentElement.setAttribute("data-theme", stored);
-      setTheme(stored);
-    } else {
-      setTheme(readTheme());
-    }
-    setMounted(true);
-
-    // Keep the icon in sync if the OS theme flips while the page is open and
-    // the user hasn't overridden. CSS already flips the colors; this just
-    // updates the sun/moon glyph.
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => {
-      let s: string | null = null;
-      try {
-        s = localStorage.getItem("lfe-theme");
-      } catch {
-        /* storage disabled */
-      }
-      if (s === "dark" || s === "light") return;
-      setTheme(readTheme());
-    };
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
   }, []);
 
   function toggle() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    applyTheme(next);
+    applyTheme(theme === "dark" ? "light" : "dark");
   }
 
   // Render a stable, no-op button pre-hydration so the layout doesn't shift.

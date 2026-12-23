@@ -18,7 +18,6 @@ type Values = {
   totalParticipants: string;
   submitterName: string;
   submitterRole: string;
-  submitterPhone: string;
 };
 
 const INPUT_CLS =
@@ -52,7 +51,6 @@ export function EditReportForm({ reportId, initial }: { reportId: string; initia
           <Field label="Full Name" value={values.submitterName} onChange={(v) => set("submitterName", v)} required />
           <Field label="Role / Position" value={values.submitterRole} onChange={(v) => set("submitterRole", v)} required />
         </div>
-        <Field label="Phone (optional)" value={values.submitterPhone} onChange={(v) => set("submitterPhone", v)} />
       </Card>
 
       <Card title="Project Overview">

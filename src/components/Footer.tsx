@@ -3,16 +3,17 @@ import Link from "next/link";
 
 const footerLinks = {
   Explore: [
-    { label: "Home", href: "#home" },
-    { label: "About", href: "#about" },
-    { label: "How It Works", href: "#what-we-do" },
-    { label: "Contact", href: "#contact" },
+    { label: "Home", href: "/" },
+    { label: "About", href: "/#about" },
+    { label: "How It Works", href: "/#what-we-do" },
+    { label: "Contact", href: "/#contact" },
   ],
   Campaign: [
     { label: "Guidelines", href: "/guidelines" },
     { label: "Our Community", href: "/community" },
+    { label: "Our Progress", href: "/progress" },
     { label: "Submit a Report", href: "/report" },
-    { label: "#LEADforEarth", href: "#home" },
+    { label: "#LEADforEarth", href: "/" },
   ],
 };
 

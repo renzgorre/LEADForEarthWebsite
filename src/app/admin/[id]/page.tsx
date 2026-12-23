@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/admin";
+import { continuingIn, impactRows, otherBasisIn } from "@/lib/impactRows";
 import { prisma } from "@/lib/prisma";
 import { SDG_GOALS, SDG_LABELS } from "@/data/sdgs";
 import { extOf, filesFrom, formatBytes } from "@/lib/uploads";
@@ -132,15 +134,12 @@ function pickedFrom(obj: unknown): string[] {
     .map(([k]) => k);
 }
 
-function isEmpty(v: unknown): boolean {
-  return v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
-}
-
 export default async function ReportDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
   const report = await prisma.report.findUnique({
     where: { id },
@@ -206,6 +205,7 @@ export default async function ReportDetailPage({
           value={labelList(report.initiativeTypes, INITIATIVE_LABELS)}
         />
         {report.initiativeOther && <Row label="Other Initiative" value={report.initiativeOther} />}
+        <Row label="Will it continue?" value={continuingIn(report.impact)} />
         <Row label="SDGs Addressed" value={<SdgChips keys={report.sdgGoals} />} />
       </Section>
 
@@ -224,10 +224,11 @@ export default async function ReportDetailPage({
         <Row label="Platforms Used" value={labelList(report.digitalPlatforms, PLATFORM_LABELS)} />
         {report.digitalPlatformOther && <Row label="Other Platform" value={report.digitalPlatformOther} />}
         <Row label="#LEADforEarth Hashtag Used" value={report.hashtagUsed} />
-        <Row label="Hashtag Effectiveness" value={report.hashtagEffectiveness} />
-        <Row label="Reactions / Likes" value={report.reachReactions?.toLocaleString()} />
-        <Row label="Comments" value={report.reachComments?.toLocaleString()} />
-        <Row label="Shares / Reposts" value={report.reachShares?.toLocaleString()} />
+        {/* No longer asked; shown for the older reports that have them. */}
+        {report.hashtagEffectiveness && <Row label="Hashtag Effectiveness" value={report.hashtagEffectiveness} />}
+        {report.reachReactions !== null && <Row label="Reactions / Likes" value={report.reachReactions.toLocaleString()} />}
+        {report.reachComments !== null && <Row label="Comments" value={report.reachComments.toLocaleString()} />}
+        {report.reachShares !== null && <Row label="Shares / Reposts" value={report.reachShares.toLocaleString()} />}
         <Row label="Reach / Views" value={report.reachViews?.toLocaleString()} />
         <Row label="Post Links" value={report.postLinks} />
       </Section>
@@ -402,6 +403,7 @@ function ImpactSection({ report }: { report: { impact: unknown; initiativeTypes:
         {otherImpact && (
           <ImpactPanel title="Other Environmental Actions">
             <p className="text-[14px] whitespace-pre-wrap" style={{ color: "var(--text-primary)" }}>{otherImpact}</p>
+            {otherBasisIn(report.impact) && <Row label="Figures" value={otherBasisIn(report.impact)} />}
           </ImpactPanel>
         )}
       </div>
@@ -462,9 +464,7 @@ function renderImpactPanel(key: string, impact: unknown): React.ReactNode {
 function renderFieldRows(key: string, data: ImpactBucket): React.ReactNode {
   const labels = IMPACT_FIELD_LABELS[key];
   if (!labels) return <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>No detail fields.</p>;
-  const rows = Object.entries(labels)
-    .filter(([field]) => !isEmpty(data[field]))
-    .map(([field, label]) => <Row key={field} label={label} value={String(data[field])} />);
+  const rows = impactRows(data, labels).map((r) => <Row key={r.key} label={r.label} value={r.value} />);
   return rows.length ? rows : <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>No values recorded.</p>;
 }
 

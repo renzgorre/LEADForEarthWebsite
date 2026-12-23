@@ -7,6 +7,7 @@ type NavLink = { href: string; label: string; exact?: boolean };
 
 const LINKS: readonly NavLink[] = [
   { href: "/admin", label: "Reports", exact: true },
+  { href: "/admin/progress", label: "Progress" },
   { href: "/admin/inquiries", label: "Inquiries" },
   { href: "/admin/admins", label: "Admins" },
 ];

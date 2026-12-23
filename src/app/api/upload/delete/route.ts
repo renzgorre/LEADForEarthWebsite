@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { destroyAsset } from "@/lib/cloudinary";
+import { cloudinaryConfig, destroyAsset } from "@/lib/cloudinary";
+import { prisma } from "@/lib/prisma";
+import { isUploadOwner } from "@/lib/uploadOwner";
 import { UPLOAD_FOLDER } from "@/lib/uploads";
 
 // Called when a submitter removes a file from the form before submitting, so
 // abandoned uploads don't accumulate against the storage quota.
 //
-// Scope note: this authorises any signed-in user against any public_id inside
-// our uploads folder, because at this point the file isn't attached to a report
-// row yet, so there's no owner to check against. Cloudinary public_ids carry a
-// random suffix, so they aren't enumerable. Deletes of files already saved on a
-// submitted report are an admin action and don't go through here.
+// A file can only be deleted by the account that uploaded it, and only until a
+// report uses it. After that, removing it is up to the committee.
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.email) {
@@ -28,6 +27,16 @@ export async function POST(req: NextRequest) {
   const type = resourceType === "raw" ? "raw" : "image";
 
   try {
+    if (!isUploadOwner(publicId, type, session.user.email, cloudinaryConfig().apiSecret)) {
+      return NextResponse.json({ error: "You can't delete that file." }, { status: 403 });
+    }
+    const inUse = await prisma.report.count({
+      where: { documentationFiles: { array_contains: [{ publicId }] } },
+    });
+    if (inUse > 0) {
+      return NextResponse.json({ error: "That file is part of a submitted report." }, { status: 409 });
+    }
+
     const ok = await destroyAsset(publicId, type);
     return NextResponse.json({ success: ok });
   } catch (err) {

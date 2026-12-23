@@ -1,164 +1,131 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { LEAD_SCHOOLS } from "@/data/schools";
+import { isListedSchool } from "@/components/report/formState";
+import { Label, Note, fieldId, inputCls, useForm } from "@/components/report/fields";
 
-const MAX_RESULTS = 10;
-const INPUT_CLS =
-  "w-full border border-[color:var(--border-input)] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-[color:var(--border-input-focus)] transition";
-const LABEL_CLS = "block text-sm font-medium mb-1.5";
+const MAX_RESULTS = 8;
+const PATH = "overview.schoolName";
 
-// API matches <Field /> so this can be swapped in/out with a one-line change.
-type Props = {
-  label: string;
-  path: string;
-  value: string;
-  onChange: (path: string, v: string) => void;
-  required?: boolean;
-  placeholder?: string;
-  hint?: string;
-};
-
-export default function SchoolAutocomplete({
-  label,
-  path,
-  value,
-  onChange,
-  required,
-  placeholder,
-  hint,
-}: Props) {
+export default function SchoolAutocomplete() {
+  const { form, set, errors } = useForm();
+  const value = form.overview.schoolName;
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const id = fieldId(PATH);
 
   const matches = useMemo(() => {
     const q = value.trim().toLowerCase();
     if (!q) return [];
-    const scored = LEAD_SCHOOLS.map((s) => {
+    return LEAD_SCHOOLS.map((s) => {
       const name = s.name.toLowerCase();
-      const country = s.country.toLowerCase();
-      let score = -1;
-      if (name.startsWith(q)) score = 0;
-      else if (name.includes(q)) score = 1;
-      else if (country.includes(q)) score = 2;
+      const score = name.startsWith(q) ? 0 : name.includes(q) ? 1 : s.country.toLowerCase().includes(q) ? 2 : -1;
       return { s, score };
     })
       .filter((x) => x.score >= 0)
       .sort((a, b) => a.score - b.score || a.s.name.localeCompare(b.s.name))
       .slice(0, MAX_RESULTS)
       .map((x) => x.s);
-    return scored;
   }, [value]);
 
-  // Clamp during render, avoids the "setState in effect" cascade when matches shrink.
-  const safeIdx = matches.length === 0 ? 0 : Math.min(activeIdx, matches.length - 1);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  const isExactMatch = LEAD_SCHOOLS.some((s) => s.name === value);
-  const showDropdown = open && matches.length > 0 && !isExactMatch;
-
-  // Enforce selection from the canonical list. Empty is allowed (native
-  // required will catch that); anything typed that isn't a listed school is
-  // rejected via setCustomValidity so the form can't submit with junk.
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    if (value && !isExactMatch) {
-      el.setCustomValidity("Pick a school from the list.");
-    } else {
-      el.setCustomValidity("");
-    }
-  }, [value, isExactMatch]);
+  const chosen = isListedSchool(value);
+  const showList = open && !chosen && value.trim() !== "";
+  // Clamp while rendering: the list shrinks as the person types.
+  const active = Math.min(activeIdx, Math.max(0, matches.length - 1));
 
   function pick(name: string) {
-    onChange(path, name);
+    set(PATH, name);
     setOpen(false);
+    inputRef.current?.focus();
   }
 
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!showDropdown) return;
-    if (e.key === "ArrowDown") {
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (!showList || matches.length === 0) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      setActiveIdx((i) => (i + 1) % matches.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIdx((i) => (i - 1 + matches.length) % matches.length);
+      setActiveIdx((active + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const picked = matches[safeIdx];
-      if (picked) pick(picked.name);
+      pick(matches[active].name);
     } else if (e.key === "Escape") {
       setOpen(false);
     }
   }
 
   return (
-    <div ref={containerRef} className="relative">
-      <label className={LABEL_CLS} style={{ color: "var(--text-body)" }}>
-        {label}
-        {required && <span className="text-red-500 ml-0.5">*</span>}
-      </label>
+    <div className="relative">
+      <Label path={PATH} required>School</Label>
       <input
         ref={inputRef}
+        id={id}
         type="text"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant={showList && matches.length ? `${id}-${active}` : undefined}
+        aria-required
+        aria-invalid={!!errors[PATH]}
+        aria-describedby={`${id}-note`}
+        autoComplete="off"
         value={value}
         onChange={(e) => {
-          onChange(path, e.target.value);
+          set(PATH, e.target.value);
+          setActiveIdx(0);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        required={required}
-        autoComplete="off"
-        className={INPUT_CLS}
-        style={{ backgroundColor: "var(--surface)", color: "var(--text-primary)" }}
-        aria-invalid={value !== "" && !isExactMatch}
+        // Choosing with the mouse keeps focus (see onMouseDown below).
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
+        placeholder="Start typing your school's name"
+        className={inputCls}
       />
-      {hint && <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{hint}</p>}
-      {value !== "" && !isExactMatch && !showDropdown && (
-        <p className="text-xs mt-1" style={{ color: "var(--danger-fg)" }}>
-          Pick a school from the list.
-        </p>
-      )}
-
-      {showDropdown && (
+      {showList && (
         <ul
+          id={`${id}-list`}
           role="listbox"
-          className="absolute z-20 mt-1 w-full rounded-xl shadow-lg overflow-hidden max-h-80 overflow-y-auto border"
-          style={{ backgroundColor: "var(--surface-elevated)", borderColor: "var(--border-input)" }}
+          aria-label="Schools"
+          className="absolute z-20 mt-1.5 w-full rounded-xl overflow-hidden border"
+          style={{ backgroundColor: "var(--surface-elevated)", borderColor: "var(--border-strong)", boxShadow: "var(--shadow-strong)" }}
         >
           {matches.map((s, i) => (
-            <li key={`${s.country}:${s.name}`}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={safeIdx === i}
-                onClick={() => pick(s.name)}
-                onMouseEnter={() => setActiveIdx(i)}
-                className="w-full text-left px-4 py-2.5 text-sm flex justify-between items-center gap-3 transition-colors"
-                style={{
-                  backgroundColor: safeIdx === i ? "var(--overlay-brand-hover)" : "var(--surface-elevated)",
-                }}
-              >
-                <span style={{ color: "var(--text-primary)" }}>{s.name}</span>
-                <span className="text-xs shrink-0" style={{ color: "var(--text-subtle)" }}>{s.country}</span>
-              </button>
+            <li
+              key={`${s.country}:${s.name}`}
+              id={`${id}-${i}`}
+              role="option"
+              aria-selected={i === active}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(s.name)}
+              onMouseEnter={() => setActiveIdx(i)}
+              className="px-4 py-3 text-[16px] leading-snug flex flex-wrap justify-between gap-x-4 cursor-pointer"
+              style={{ backgroundColor: i === active ? "var(--overlay-brand-hover)" : undefined, color: "var(--text-primary)" }}
+            >
+              {s.name}
+              <span className="text-[15px]" style={{ color: "var(--text-muted)" }}>{s.country}</span>
             </li>
           ))}
+          {matches.length === 0 && (
+            <li className="px-4 py-3 text-[16px]" style={{ color: "var(--text-body)" }}>
+              No school matches. Try a shorter part of the name.
+            </li>
+          )}
         </ul>
       )}
+      <Note
+        path={PATH}
+        hint={
+          <>
+            Not on the list?{" "}
+            <a href="mailto:LeadForEarth@gmail.com" className="font-semibold underline underline-offset-2 text-[color:var(--brand)]">
+              Email the committee
+            </a>{" "}
+            and we&apos;ll help.
+          </>
+        }
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { auth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { AddAdminForm, RemoveAdminButton } from "./ui";
 
@@ -9,8 +9,7 @@ function fmt(d: Date | null): string {
 }
 
 export default async function AdminsPage() {
-  const session = await auth();
-  const currentEmail = session?.user?.email?.toLowerCase() ?? "";
+  const { email: currentEmail } = await requireAdmin();
 
   const admins = await prisma.adminUser.findMany({
     orderBy: [{ lastLoginAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],

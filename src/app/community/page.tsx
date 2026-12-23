@@ -3,10 +3,11 @@ import CommunityView from "@/components/CommunityView";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SkipLink from "@/components/SkipLink";
-import { LEAD_SCHOOLS_BY_COUNTRY, LEGACY_SCHOOL_ALIASES } from "@/data/schools";
+import { EXAMPLE_EMAIL } from "@/data/example";
 import { LEAD_COUNTRY_IDS } from "@/lib/districtMapData";
 import { buildDistrictGlobeData } from "@/lib/districtGlobeData";
 import { prisma } from "@/lib/prisma";
+import { reportCountry } from "@/lib/schoolCountry";
 
 export const metadata: Metadata = {
   title: "Our Community | LEADForEarth",
@@ -38,10 +39,6 @@ type Institution = {
 // (case-insensitive; schoolName is free-text so "DLSU" and "dlsu" shouldn't
 // count as separate schools). Preserves the individual report list on each
 // institution so the community page can expand rows into per-report links.
-// Marker email used by the sample report at /reports/example. Excluded from
-// the public listing so it doesn't mix in with real submissions.
-const EXAMPLE_EMAIL = "example@leadforearth.org";
-
 async function loadInstitutions(): Promise<Institution[]> {
   const rows = await prisma.report.findMany({
     where: {
@@ -51,6 +48,7 @@ async function loadInstitutions(): Promise<Institution[]> {
     select: {
       id: true,
       schoolName: true,
+      country: true,
       projectTitle: true,
       createdAt: true,
       totalParticipants: true,
@@ -77,6 +75,7 @@ async function loadInstitutions(): Promise<Institution[]> {
     const existing = byKey.get(key);
     if (existing) {
       existing.reports += 1;
+      existing.country ??= reportCountry(row);
       existing.participants += row.totalParticipants ?? 0;
       existing.items.push(item);
       if (!existing.lastReportAt || iso > existing.lastReportAt) {
@@ -86,7 +85,7 @@ async function loadInstitutions(): Promise<Institution[]> {
     } else {
       byKey.set(key, {
         name: raw,
-        country: SCHOOL_TO_COUNTRY.get(key) ?? null,
+        country: reportCountry(row),
         reports: 1,
         participants: row.totalParticipants ?? 0,
         lastReportAt: iso,
@@ -104,28 +103,11 @@ async function loadInstitutions(): Promise<Institution[]> {
     .sort((a, b) => b.reports - a.reports || a.name.localeCompare(b.name));
 }
 
-// Maps each known Lasallian school name (lowercased) to its country. Used to
-// bucket free-text schoolName entries into countries so the globe can filter
-// the institutions list by country. Legacy aliases are folded in so reports
-// filed under older school-name spellings still bucket correctly.
-const SCHOOL_TO_COUNTRY = (() => {
-  const map = new Map<string, string>();
-  for (const [country, names] of Object.entries(LEAD_SCHOOLS_BY_COUNTRY)) {
-    for (const n of names) map.set(n.toLowerCase(), country);
-  }
-  for (const [legacy, canonical] of Object.entries(LEGACY_SCHOOL_ALIASES)) {
-    const country = map.get(canonical.toLowerCase());
-    if (country) map.set(legacy, country);
-  }
-  return map;
-})();
-
 function groupByCountry(institutions: Institution[]): Record<string, Institution[]> {
   const out: Record<string, Institution[]> = {};
   for (const country of Object.keys(LEAD_COUNTRY_IDS)) out[country] = [];
   for (const inst of institutions) {
-    const country = SCHOOL_TO_COUNTRY.get(inst.name.toLowerCase());
-    if (country && country in out) out[country].push(inst);
+    if (inst.country && inst.country in out) out[inst.country].push(inst);
   }
   for (const list of Object.values(out)) {
     list.sort((a, b) => b.reports - a.reports || a.name.localeCompare(b.name));

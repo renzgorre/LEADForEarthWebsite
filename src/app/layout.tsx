@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { cookies } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
 import TranslateWidget from "@/components/TranslateWidget";
 import TranslationDisclaimer from "@/components/TranslationDisclaimer";
@@ -45,29 +44,21 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+// If the visitor picked another language, hide the page until Google Translate
+// has applied it (see globals.css), so English doesn't flash first. This runs in
+// the browser before first paint. Reading the cookie on the server instead would
+// force every page on the site to render per request.
+const TRANSLATE_GUARD = `if(/(?:^|;\\s*)googtrans=\\/en\\/(?!en(?:;|$))[a-zA-Z-]+/.test(document.cookie))document.documentElement.classList.add("lfe-needs-translate")`;
+
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // If the visitor has a non-English translation cookie, mark <html> so
-  // globals.css can keep the page hidden until Google Translate has actually
-  // applied the translation. Prevents the "English fade-in, translated blink"
-  // effect on reload after picking a language.
-  const cookieStore = await cookies();
-  const googtrans = cookieStore.get("googtrans")?.value ?? "";
-  const needsTranslate = /^\/en\/(?!en$)[a-zA-Z-]+/.test(googtrans);
-  const htmlClass = [
-    "h-full antialiased",
-    inter.variable,
-    needsTranslate ? "lfe-needs-translate" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    <html lang="en" className={htmlClass} suppressHydrationWarning>
+    <html lang="en" className={`h-full antialiased ${inter.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: TRANSLATE_GUARD }} />
         {/* Warm the network to Google Translate before the user clicks a
             language. DNS prefetch + preconnect handle the handshake, and
             preload starts fetching the element script in parallel with our
@@ -82,7 +73,6 @@ export default async function RootLayout({
           rel="preload"
           as="script"
           href="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"
-          crossOrigin="anonymous"
         />
       </head>
       <body className="min-h-full flex flex-col">

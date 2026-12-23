@@ -10,6 +10,7 @@ import {
   uploadPublicId,
   uploadTags,
 } from "@/lib/uploads";
+import { addOwnerTag } from "@/lib/uploadOwner";
 import { countryForSchool } from "@/lib/schoolCountry";
 
 // Hands the browser a short-lived, single-use signature so it can POST the file
@@ -73,7 +74,13 @@ export async function POST(req: NextRequest) {
 
   const timestamp = Math.round(Date.now() / 1000);
   const folder = uploadFolder({ yearMonth, sector, schoolName: school });
-  const publicId = uploadPublicId(filename, resourceType);
+  // Marks who uploaded it, which is what the delete route checks.
+  const publicId = addOwnerTag(
+    uploadPublicId(filename, resourceType),
+    resourceType,
+    session.user.email,
+    config.apiSecret
+  );
   const tags = uploadTags({ yearMonth, sector, schoolName: school });
 
   // Cloudinary signs public_id without the folder prefix when folder is sent

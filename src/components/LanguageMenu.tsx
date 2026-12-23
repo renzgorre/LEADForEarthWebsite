@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { noSubscribe, readCurrentLang } from "@/lib/language";
 
 type Language = { code: string; label: string; note: string };
 
@@ -17,12 +18,6 @@ const LANGUAGES: readonly Language[] = [
   { code: "my", label: "မြန်မာ", note: "Myanmar" },
   { code: "th", label: "ภาษาไทย", note: "Thailand" },
 ];
-
-function readCurrentLang(): string {
-  if (typeof document === "undefined") return "en";
-  const match = document.cookie.match(/googtrans=\/en\/([^;]+)/);
-  return match ? match[1] : "en";
-}
 
 // Google respects the `googtrans` cookie on load. We clear it (all domain
 // scopes) then set the new value so the widget picks it up after reload.
@@ -42,19 +37,20 @@ function setLangCookies(code: string) {
   }
 }
 
+function setDocumentLang(code: string) {
+  document.documentElement.lang = code;
+}
+
 export default function LanguageMenu({
   variant = "desktop",
 }: {
   variant?: "desktop" | "mobile" | "floating";
 }) {
   const [open, setOpen] = useState(false);
-  const [current, setCurrent] = useState("en");
+  // Read from the cookie on every render; picking a language re-renders.
+  const current = useSyncExternalStore(noSubscribe, readCurrentLang, () => "en");
   const [switching, setSwitching] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setCurrent(readCurrentLang());
-  }, []);
 
   // Drive Google Translate's own hidden <select> directly so the page
   // re-translates in place. No reload, no page hide, no white flash. The
@@ -86,8 +82,7 @@ export default function LanguageMenu({
       combo.selectedIndex = 0;
       combo.value = "";
       combo.dispatchEvent(new Event("change", { bubbles: true }));
-      document.documentElement.lang = "en";
-      setCurrent("en");
+      setDocumentLang("en");
 
       // Verify restore worked. GT flips the `translated-*` class off when
       // it fully unwraps. If it's still there after 700ms, reload — that's
@@ -108,8 +103,7 @@ export default function LanguageMenu({
 
     combo.value = code;
     combo.dispatchEvent(new Event("change", { bubbles: true }));
-    document.documentElement.lang = code;
-    setCurrent(code);
+    setDocumentLang(code);
     window.setTimeout(() => setSwitching(false), 500);
   }
 

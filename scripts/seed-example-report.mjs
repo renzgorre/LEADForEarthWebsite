@@ -35,7 +35,6 @@ const EXAMPLE = {
   submitterName: "Sample Coordinator",
   submitterRole: "Sustainability Program Coordinator",
   submitterEmail: EXAMPLE_EMAIL,
-  submitterPhone: "+63 917 000 0000",
 
   schoolName: "De La Salle University – Manila",
   projectTitle: "Example Report: Green Campus Energy Audit",
@@ -57,13 +56,16 @@ const EXAMPLE = {
 
   impact: {
     energy: {
+      basis: "measured",
+      comparedWith: "lastYear",
       baselineKwh: "12500",
       postKwh: "9800",
       kwhReduced: "2700",
       costSavings: "PHP 27,000",
-      unitsParticipating: "24 classrooms",
+      unitsParticipating: "24",
     },
     education: {
+      basis: "measured",
       types: { forum: false, seminar: false, workshop: true, awareness: true },
       sessions: "4",
       speakers: "3",
@@ -71,24 +73,21 @@ const EXAMPLE = {
       attendees: "340",
     },
     otherImpact: "",
+    otherBasis: "",
+    continuing: "Yes",
   },
 
   effectiveness: [
-    { criteria: "Organization and planning", rating: "5", remarks: "Strong coordination between the Sustainability Office and Facilities from week one." },
-    { criteria: "Participant engagement", rating: "5", remarks: "245 students volunteered for the audit teams; well above the 150 forecast." },
-    { criteria: "Achievement of intended outcomes", rating: "4", remarks: "Hit 21.6% kWh reduction; targeted 25%." },
-    { criteria: "Feasibility and scalability", rating: "5", remarks: "Ready to replicate across three more halls next semester." },
     { criteria: "Overall effectiveness", rating: "5", remarks: "Real, visible savings within a month. Students asked for the audit to become a semesterly ritual." },
   ],
 
   digitalPlatforms: ["facebook", "instagram", "tiktok"],
   digitalPlatformOther: null,
   hashtagUsed: "Yes",
-  hashtagEffectiveness:
-    "Consistent use of #LEADforEarth on every post pulled traction from sister schools. Two posts crossed 10k views.",
-  reachReactions: 1240,
-  reachComments: 156,
-  reachShares: 89,
+  hashtagEffectiveness: null,
+  reachReactions: null,
+  reachComments: null,
+  reachShares: null,
   reachViews: 12500,
   postLinks:
     "https://facebook.com/dlsu/posts/energy-audit-example\nhttps://instagram.com/dlsu/reel/energy-audit-example",
@@ -133,7 +132,6 @@ function toReportRow(r) {
     submitterName: r.submitterName,
     submitterRole: r.submitterRole,
     submitterEmail: r.submitterEmail,
-    submitterPhone: r.submitterPhone,
     schoolName: r.schoolName,
     projectTitle: r.projectTitle,
     description: r.description,

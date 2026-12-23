@@ -7,7 +7,7 @@ import SkipLink from "@/components/SkipLink";
 export const metadata: Metadata = {
   title: "Guidelines | LEADForEarth",
   description:
-    "Official guidelines for the #LEADforEarth initiative, a district-wide digital movement uniting Lasallian schools across East Asia against climate change.",
+    "How Lasallian schools in East Asia join LEADForEarth: what to do, who does it, ideas for your action, and the rules every campus follows.",
 };
 
 export default function GuidelinesPage() {
