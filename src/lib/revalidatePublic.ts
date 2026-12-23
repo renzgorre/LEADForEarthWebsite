@@ -6,5 +6,6 @@ export function revalidatePublicReport(id: string): void {
   revalidatePath("/community");
   revalidatePath("/progress");
   revalidatePath(`/reports/${id}`);
+  revalidatePath("/schools/[slug]", "page");
   revalidatePath("/sitemap.xml");
 }

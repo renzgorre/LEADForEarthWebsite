@@ -3,22 +3,34 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin";
+import { sendChangesRequested } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
+import { MAX_NOTE, REPORT_STATUSES } from "@/lib/reportStatus";
 import { revalidatePublicReport } from "@/lib/revalidatePublic";
 import { countryForSchool } from "@/lib/schoolCountry";
 
-const VALID_STATUSES = new Set(["new", "pending", "approved"]);
-
-export async function updateStatus(id: string, status: string): Promise<{ error?: string; ok?: boolean }> {
+// "Needs changes" comes with a note, which is emailed to whoever sent the report.
+// `emailed` is false when the status was saved but that email didn't go out.
+export async function updateStatus(id: string, status: string, note = ""): Promise<{ error?: string; ok?: boolean; emailed?: boolean }> {
   if (!(await getAdmin())) return { error: "Unauthorized" };
-  if (!VALID_STATUSES.has(status)) return { error: "Invalid status." };
+  if (!REPORT_STATUSES.some((s) => s.key === status)) return { error: "Invalid status." };
+
+  const reviewNote = status === "changes" ? String(note).trim() : null;
+  if (reviewNote === "") return { error: "Write what the school needs to change." };
+  if (reviewNote && reviewNote.length > MAX_NOTE) return { error: `Keep the note under ${MAX_NOTE} characters.` };
 
   try {
-    await prisma.report.update({ where: { id }, data: { status } });
+    const report = await prisma.report.update({
+      where: { id },
+      data: { status, reviewNote },
+      select: { submitterEmail: true, submitterName: true, projectTitle: true },
+    });
     revalidatePublicReport(id);
     revalidatePath("/admin");
     revalidatePath(`/admin/${id}`);
-    return { ok: true };
+    if (!reviewNote) return { ok: true };
+    const { submitterEmail: to, submitterName, projectTitle } = report;
+    return { ok: true, emailed: await sendChangesRequested({ to, submitterName, projectTitle, note: reviewNote }) };
   } catch {
     return { error: "Failed to update status." };
   }

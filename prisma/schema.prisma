@@ -98,8 +98,12 @@ model Report {
   // Rollup flag so the admin list can badge "reflection pending" without a join
   hasReflections       Boolean   @default(false) @map("has_reflections")
 
-  // Committee workflow state: 'new' (just submitted) | 'pending' (under review) | 'approved'
+  // Committee workflow state: 'new' (just submitted) | 'pending' (under review)
+  // | 'changes' (sent back to the school) | 'approved'
   status               String    @default("new")
+
+  // What the school was asked to change. Set only while status is 'changes'.
+  reviewNote           String?   @map("review_note")
 
   reflection           Reflection?
 
@@ -203,6 +207,23 @@ model ReportDraft {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@map("report_drafts")
+}
+
+// People who asked not to get reminder emails. Email is lowercase.
+model ReminderOptOut {
+  email     String   @id
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("reminder_opt_outs")
+}
+
+// One row per reminder already sent, so a repeated run never sends it twice.
+// Keys: 'monthly:2026-12:{email}' and 'reflection:{reportId}'.
+model ReminderLog {
+  key       String   @id
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("reminder_log")
 }
 
 // ---------------------------------------------------------------------------

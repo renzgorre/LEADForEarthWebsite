@@ -165,7 +165,7 @@ export default async function ReportDetailPage({
           Back to reports
         </Link>
         <div className="flex items-center gap-2">
-          <StatusControl reportId={report.id} currentStatus={report.status} />
+          <StatusControl reportId={report.id} currentStatus={report.status} submitterEmail={report.submitterEmail} />
           <ActionsMenu reportId={report.id} reportLabel={`${report.schoolName}; ${report.projectTitle}`} />
         </div>
       </div>
@@ -194,6 +194,12 @@ export default async function ReportDetailPage({
           </p>
         )}
       </div>
+
+      {report.reviewNote && (
+        <Section title="Changes asked for">
+          <p className="text-[15px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]" style={{ color: "var(--text-body)" }}>{report.reviewNote}</p>
+        </Section>
+      )}
 
       <Section title="Project Overview">
         <Row label="Date Implemented" value={fmtDate(report.dateImplemented)} />

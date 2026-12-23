@@ -8,6 +8,7 @@ import { LEAD_COUNTRY_IDS } from "@/lib/districtMapData";
 import { buildDistrictGlobeData } from "@/lib/districtGlobeData";
 import { prisma } from "@/lib/prisma";
 import { reportCountry } from "@/lib/schoolCountry";
+import { schoolSlug } from "@/lib/schoolSlug";
 
 export const metadata: Metadata = {
   title: "Our Community | LEADForEarth",
@@ -28,6 +29,7 @@ type ReportItem = {
 
 type Institution = {
   name: string;
+  slug: string;
   country: string | null;
   reports: number;
   participants: number;
@@ -85,6 +87,7 @@ async function loadInstitutions(): Promise<Institution[]> {
     } else {
       byKey.set(key, {
         name: raw,
+        slug: schoolSlug(raw),
         country: reportCountry(row),
         reports: 1,
         participants: row.totalParticipants ?? 0,

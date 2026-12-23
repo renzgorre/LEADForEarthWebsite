@@ -8,6 +8,7 @@ import SkipLink from "@/components/SkipLink";
 import { outlineForSchool } from "@/lib/districtMapData";
 import { prisma } from "@/lib/prisma";
 import { reportCountry } from "@/lib/schoolCountry";
+import { schoolSlug } from "@/lib/schoolSlug";
 
 export const revalidate = 300;
 
@@ -33,11 +34,14 @@ export async function generateMetadata({
     select: { schoolName: true, projectTitle: true, description: true },
   });
   if (!report) return { title: "Report not found | LEADForEarth" };
+  const description = report.description?.slice(0, 160) || `A #LEADforEarth report from ${report.schoolName}.`;
+  // No images here: opengraph-image.tsx beside this file draws the picture.
+  const card = { title: `${report.projectTitle} · ${report.schoolName}`, description };
   return {
-    title: `${report.projectTitle} · ${report.schoolName} | LEADForEarth`,
-    description:
-      report.description?.slice(0, 160) ??
-      `A #LEADforEarth report from ${report.schoolName}.`,
+    title: `${card.title} | LEADForEarth`,
+    description,
+    openGraph: { ...card, type: "article", siteName: "LEADForEarth", url: `/reports/${id}` },
+    twitter: { ...card, card: "summary_large_image" },
   };
 }
 
@@ -52,10 +56,12 @@ export default async function ReportPage({
   const report = await prisma.report.findFirst({
     where: { id, status: "approved" },
     include: { reflection: true },
+    omit: { reviewNote: true },
   });
   if (!report) notFound();
 
   const country = reportCountry(report);
+  const slug = schoolSlug(report.schoolName);
   const countryOutline = outlineForSchool(country, report.schoolName);
 
   return (
@@ -72,6 +78,8 @@ export default async function ReportPage({
           report={report}
           country={country}
           countryOutline={countryOutline}
+          schoolHref={slug ? `/schools/${slug}` : undefined}
+          certificateHref={`/reports/${report.id}/certificate`}
           top={
             <Link href="/community" className="inline-block py-1 text-[16px] font-semibold text-white underline underline-offset-4 hover:no-underline">
               Back to all schools
