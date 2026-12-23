@@ -31,6 +31,7 @@ export async function sendMail(opts: {
   subject: string;
   text: string;
   html: string;
+  headers?: Record<string, string>;
 }): Promise<boolean> {
   if (!mailConfigured()) {
     // Local dev usually has no SMTP credentials; say so once, plainly.
@@ -124,5 +125,78 @@ export async function sendReportConfirmation(opts: {
     subject: `Your #LEADforEarth report: ${projectTitle}`,
     text,
     html,
+  });
+}
+
+const greet = (name: string) => (name.trim() ? `Hi ${name.trim()},` : "Hi,");
+const page = (inner: string) =>
+  `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#2d2d2d;line-height:1.6">${inner}</div>`;
+const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/** Sent when the committee asks a school to change something in its report. */
+export async function sendChangesRequested(opts: {
+  to: string;
+  submitterName: string;
+  projectTitle: string;
+  note: string;
+}): Promise<boolean> {
+  const { to, submitterName, projectTitle, note } = opts;
+  const how = "Reply to this email with your corrections and we'll update the report for you. There's no need to submit it again.";
+  return sendMail({
+    to,
+    subject: oneLine(`Changes needed: ${projectTitle}`),
+    text: [
+      greet(submitterName), "",
+      `Thank you for your #LEADforEarth report, "${projectTitle}". Before we can publish it, we need a few changes:`, "",
+      note, "", how, "", "The LEADForEarth Committee",
+    ].join("\n"),
+    html: page(`
+      <p>${escapeHtml(greet(submitterName))}</p>
+      <p>Thank you for your #LEADforEarth report, <strong>${escapeHtml(projectTitle)}</strong>. Before we can publish it, we need a few changes:</p>
+      <p style="white-space:pre-wrap;background:#f3f7f3;border-radius:12px;padding:16px 20px">${escapeHtml(note)}</p>
+      <p>${how}</p>
+      <p>The LEADForEarth Committee</p>`),
+  });
+}
+
+/** One monthly email covering everything a person might still want to send in. */
+export async function sendReminder(opts: {
+  to: string;
+  name: string;
+  schools: string[];
+  reflections: { title: string; url: string }[];
+  reportUrl: string;
+  stopUrl: string;
+  oneClickUrl: string;
+}): Promise<boolean> {
+  const { to, name, schools, reflections, reportUrl, stopUrl, oneClickUrl } = opts;
+  const text = [greet(name), ""];
+  const html = [`<p>${escapeHtml(greet(name))}</p>`];
+  if (schools.length) {
+    const list = schools.join(" or ");
+    text.push(`We haven't had a #LEADforEarth report from ${list} yet this month. If your school did something for the environment, we'd love to hear about it.`, "", `Submit a report: ${reportUrl}`, "");
+    html.push(
+      `<p>We haven't had a #LEADforEarth report from ${escapeHtml(list)} yet this month. If your school did something for the environment, we'd love to hear about it.</p>`,
+      `<p style="margin:24px 0"><a href="${reportUrl}" style="background:${BRAND};color:#fff;text-decoration:none;padding:13px 26px;border-radius:999px;font-weight:bold;display:inline-block">Submit a report</a></p>`,
+    );
+  }
+  if (reflections.length) {
+    text.push("You can still add a reflection to:", ...reflections.map((r) => `- ${r.title}: ${r.url}`), "");
+    html.push(
+      "<p>You can still add a reflection to:</p>",
+      `<ul>${reflections.map((r) => `<li><a href="${r.url}" style="color:${BRAND}">${escapeHtml(r.title)}</a></li>`).join("")}</ul>`,
+    );
+  }
+  text.push("Thank you,", "The LEADForEarth Committee", "", `Stop these reminders: ${stopUrl}`);
+  html.push(
+    "<p>Thank you,<br />The LEADForEarth Committee</p>",
+    `<p style="font-size:13px;color:#666"><a href="${stopUrl}" style="color:#666">Stop these reminders</a></p>`,
+  );
+  return sendMail({
+    to,
+    subject: schools.length ? "Your #LEADforEarth report for this month" : "Add your #LEADforEarth reflection",
+    text: text.join("\n"),
+    html: page(html.join("")),
+    headers: { "List-Unsubscribe": `<${oneClickUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   });
 }

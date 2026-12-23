@@ -30,6 +30,7 @@ type ReportItem = {
 
 type Institution = {
   name: string;
+  slug: string;
   country: string | null;
   reports: number;
   participants: number;
@@ -262,7 +263,7 @@ function SchoolCard({ school }: { school: Institution }) {
     <li className="rounded-3xl p-6 sm:p-7 grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-x-10 gap-y-4" style={card}>
       <div className="min-w-0">
         <h3 className="text-xl sm:text-2xl font-bold tracking-tight leading-snug [overflow-wrap:anywhere]" style={heading}>
-          {school.name}
+          {school.slug ? <Link href={`/schools/${school.slug}`} className="underline-offset-4 hover:underline">{school.name}</Link> : school.name}
         </h3>
         {school.country && (
           <p className="mt-2 flex items-center gap-2 text-[16px]" style={{ color: "var(--text-body)" }}>

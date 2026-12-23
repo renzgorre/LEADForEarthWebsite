@@ -92,6 +92,10 @@ Environment variables you'll need (see `.env.example` if present):
 - `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` (Auth.js Google provider)
 - `SMTP_*` (for admin replies to inquiries)
 
+### Monthly reminders
+
+On the 20th of each month at 9 AM Manila time, `vercel.json` starts `/api/reminders/run`. It emails whoever last reported for each school that has no report yet that month, and mentions reflections still missing after two weeks. Nobody gets more than one a month, and every email has a link to stop them. To pause them all, run `vercel schedules disable monthly-reminders`.
+
 ### Useful commands
 
 ```bash

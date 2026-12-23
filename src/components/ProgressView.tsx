@@ -45,10 +45,12 @@ export default function ProgressView({ rows, posts, admin }: { rows: ProgressRow
               <option value="">All years</option>
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
-            <select aria-label="Place" value={country} onChange={(e) => setCountry(e.target.value)} className={fieldCls}>
-              <option value="">All places</option>
-              {countries.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            {countries.length > 1 && (
+              <select aria-label="Place" value={country} onChange={(e) => setCountry(e.target.value)} className={fieldCls}>
+                <option value="">All places</option>
+                {countries.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            )}
             {(year || country) && (
               <button type="button" onClick={() => { setYear(""); setCountry(""); }} className={`${linkCls} px-2 text-[16px]`}>
                 Show everything

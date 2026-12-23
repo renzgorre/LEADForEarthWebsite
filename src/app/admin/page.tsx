@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
+import { COUNTRIES, PAGE_SIZE, queryFor, readFilters, readPage, whereFor, type SearchParams } from "@/lib/adminReports";
 import { prisma } from "@/lib/prisma";
+import { REPORT_STATUSES, statusOf } from "@/lib/reportStatus";
 import { SDG_GOALS } from "@/data/sdgs";
 import { ClickableRow } from "./clickable-row";
 
@@ -24,31 +26,48 @@ function formatDate(d: Date | null): string {
   return new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric" }).format(d);
 }
 
-export default async function AdminHome() {
+const fieldCls =
+  "h-11 rounded-xl border px-3.5 text-[14px] bg-[color:var(--surface)] text-[color:var(--text-primary)] border-[color:var(--border-input)] focus:outline-none focus:border-[color:var(--border-input-focus)] focus:ring-2 focus:ring-[color:var(--brand-mid)]/25";
+const linkCls = "text-[14px] font-semibold underline underline-offset-4 hover:no-underline text-[color:var(--brand)]";
+
+export default async function AdminHome({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await requireAdmin();
 
-  const [reports, totalReports, reportsWithReflection, totalParticipantsAgg] = await Promise.all([
-    prisma.report.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: {
-        id: true,
-        createdAt: true,
-        schoolName: true,
-        projectTitle: true,
-        dateImplemented: true,
-        totalParticipants: true,
-        initiativeTypes: true,
-        sdgGoals: true,
-        hasReflections: true,
-        submitterName: true,
-        status: true,
-      },
-    }),
+  const params = await searchParams;
+  const filters = readFilters(params);
+  const where = whereFor(filters);
+  const filtering = Object.values(filters).some(Boolean);
+
+  const [matching, totalReports, reportsWithReflection, totalParticipantsAgg] = await Promise.all([
+    prisma.report.count({ where }),
     prisma.report.count(),
     prisma.report.count({ where: { hasReflections: true } }),
     prisma.report.aggregate({ _sum: { totalParticipants: true } }),
   ]);
+
+  const pages = Math.max(1, Math.ceil(matching / PAGE_SIZE));
+  const page = Math.min(readPage(params), pages);
+  const first = (page - 1) * PAGE_SIZE;
+  const reports = await prisma.report.findMany({
+    where,
+    // The id settles ties, so no report is repeated or skipped between pages.
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: first,
+    take: PAGE_SIZE,
+    select: {
+      id: true,
+      createdAt: true,
+      schoolName: true,
+      projectTitle: true,
+      dateImplemented: true,
+      totalParticipants: true,
+      initiativeTypes: true,
+      sdgGoals: true,
+      hasReflections: true,
+      submitterName: true,
+      status: true,
+    },
+  });
 
   const totalParticipants = totalParticipantsAgg._sum.totalParticipants ?? 0;
 
@@ -80,9 +99,44 @@ export default async function AdminHome() {
         <StatCard label="Total Participants" value={totalParticipants.toLocaleString()} />
       </div>
 
-      {reports.length === 0 ? (
+      {totalReports > 0 && (
+        <>
+          {/* The key resets the fields when the filters are cleared. */}
+          <form key={queryFor(filters)} className="flex flex-wrap items-center gap-3">
+            <input type="search" name="q" defaultValue={filters.q} maxLength={100} aria-label="Search reports" placeholder="Search school, title, name or email" className={`${fieldCls} w-full sm:w-72`} />
+            <select name="status" defaultValue={filters.status} aria-label="Status" className={fieldCls}>
+              <option value="">Any status</option>
+              {REPORT_STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            </select>
+            <select name="country" defaultValue={filters.country} aria-label="Place" className={fieldCls}>
+              <option value="">All places</option>
+              {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select name="type" defaultValue={filters.type} aria-label="Kind of activity" className={fieldCls}>
+              <option value="">All activities</option>
+              {Object.entries(INITIATIVE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+            <button type="submit" className="h-11 px-6 rounded-full text-[14px] font-semibold cursor-pointer text-[color:var(--text-inverse)] bg-[color:var(--brand)] hover:bg-[color:var(--brand-strong)]">
+              Search
+            </button>
+            {filtering && <Link href="/admin" className={linkCls}>Clear</Link>}
+          </form>
+          <div className="mt-5 mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[14px]" style={{ color: "var(--text-body)" }}>
+              {matching === 0 ? "No reports match." : `Showing ${first + 1} to ${first + reports.length} of ${matching}`}
+            </p>
+            {matching > 0 && (
+              <a href={`/admin/export${queryFor(filters)}`} download className={linkCls}>
+                Download {filtering ? "these" : "all"} as a spreadsheet
+              </a>
+            )}
+          </div>
+        </>
+      )}
+
+      {totalReports === 0 ? (
         <EmptyState />
-      ) : (
+      ) : reports.length > 0 && (
         <div
           className="rounded-3xl overflow-hidden"
           style={{ backgroundColor: "var(--surface)", boxShadow: "var(--shadow-card)" }}
@@ -198,19 +252,20 @@ export default async function AdminHome() {
           </div>
         </div>
       )}
+
+      {pages > 1 && (
+        <nav aria-label="Pages" className="mt-6 flex items-center justify-center gap-6">
+          {page > 1 && <Link href={`/admin${queryFor(filters, page - 1)}`} className={linkCls}>Newer</Link>}
+          <span className="text-[14px]" style={{ color: "var(--text-body)" }}>Page {page} of {pages}</span>
+          {page < pages && <Link href={`/admin${queryFor(filters, page + 1)}`} className={linkCls}>Older</Link>}
+        </nav>
+      )}
     </div>
   );
 }
 
-// Status badge palette; "approved" uses inverse text on a solid brand fill.
-const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }> = {
-  new: { bg: "var(--surface-accent)", color: "var(--success-fg)", label: "New" },
-  pending: { bg: "var(--surface-sunken)", color: "var(--brand-mid)", label: "Pending" },
-  approved: { bg: "var(--brand)", color: "var(--text-inverse)", label: "Approved" },
-};
-
 function StatusBadge({ status }: { status: string }) {
-  const s = STATUS_STYLES[status] ?? STATUS_STYLES["new"];
+  const s = statusOf(status);
   return (
     <span
       className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap"

@@ -76,7 +76,7 @@ const actions = {
 };
 const params = Promise.resolve({ id: "x" });
 const pages = {
-  AdminHome: () => AdminHome(),
+  AdminHome: () => AdminHome({ searchParams: Promise.resolve({}) }),
   AdminsPage: () => AdminsPage(),
   InquiriesPage: () => InquiriesPage(),
   InquiryPage: () => InquiryPage({ params }),

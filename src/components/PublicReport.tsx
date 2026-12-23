@@ -82,16 +82,18 @@ type CountryOutline = {
   bbox: [[number, number], [number, number]];
   schoolPoint?: { x: number; y: number } | null;
 };
-type FullReport = Report & { reflection: Reflection | null };
+type FullReport = Omit<Report, "reviewNote"> & { reflection: Reflection | null };
 
 // ---- Page ------------------------------------------------------------------
 
-export default function PublicReport({ report, country, countryOutline, top }: {
+export default function PublicReport({ report, country, countryOutline, top, schoolHref, certificateHref }: {
   report: FullReport;
   country: string | null;
   countryOutline?: CountryOutline | null;
   // Shown first in the banner: the way back, or the note on the example.
   top?: React.ReactNode;
+  schoolHref?: string;
+  certificateHref?: string;
 }) {
   const files = filesFrom(report.documentationFiles);
   const photos = files.filter((f) => isImageFile(f.name));
@@ -99,7 +101,7 @@ export default function PublicReport({ report, country, countryOutline, top }: {
 
   return (
     <article>
-      <Banner report={report} country={country} top={top} />
+      <Banner report={report} country={country} top={top} schoolHref={schoolHref} certificateHref={certificateHref} />
       <Story report={report} country={country} outline={countryOutline ?? null} />
       <Results report={report} />
       <People report={report} />
@@ -138,7 +140,7 @@ function Part({ title, tinted, children }: { title: string; tinted?: boolean; ch
 
 // ---- Banner: the scene that goes with the activity, dark in both themes -----
 
-function Banner({ report, country, top }: { report: FullReport; country: string | null; top?: React.ReactNode }) {
+function Banner({ report, country, top, schoolHref, certificateHref }: { report: FullReport; country: string | null; top?: React.ReactNode; schoolHref?: string; certificateHref?: string }) {
   const scene = SCENE[report.initiativeTypes[0] as InitiativeKey] ?? "plant";
   const flag = country ? FLAG[country] : undefined;
   return (
@@ -157,7 +159,7 @@ function Banner({ report, country, top }: { report: FullReport; country: string 
           <p className="flex items-center gap-3 text-[17px] sm:text-lg font-semibold">
             {flag && <Image src={`https://flagcdn.com/w40/${flag}.png`} alt="" width={26} height={18} className="rounded-[3px] shrink-0" />}
             <span>
-              {report.schoolName}
+              {schoolHref ? <Link href={schoolHref} className="underline underline-offset-4 hover:no-underline">{report.schoolName}</Link> : report.schoolName}
               {country && <span className="font-normal text-white/85">, {country}</span>}
             </span>
           </p>
@@ -175,6 +177,11 @@ function Banner({ report, country, top }: { report: FullReport; country: string 
               );
             })}
           </ul>
+          {certificateHref && (
+            <a href={certificateHref} download className="mt-6 inline-block py-1 text-[16px] font-semibold underline underline-offset-4 hover:no-underline">
+              Download certificate
+            </a>
+          )}
         </div>
       </div>
 

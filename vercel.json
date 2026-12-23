@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/reminders/run/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "monthly-reminders": {
+      "schedule": "0 9 20 * *",
+      "timezone": "Asia/Manila",
+      "function": "api/reminders/run"
+    }
+  }
+}

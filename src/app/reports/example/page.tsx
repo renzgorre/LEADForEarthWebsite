@@ -22,6 +22,7 @@ export default async function ExampleReportPage() {
   const report = await prisma.report.findFirst({
     where: { submitterEmail: EXAMPLE_EMAIL },
     include: { reflection: true },
+    omit: { reviewNote: true },
     orderBy: { createdAt: "desc" },
   });
   if (!report) notFound();

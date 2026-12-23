@@ -3,24 +3,16 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { MAX_NOTE, REPORT_STATUSES, statusOf } from "@/lib/reportStatus";
 import { updateStatus, deleteReport } from "./actions";
 
-const STATUS_OPTIONS: { key: string; label: string }[] = [
-  { key: "new", label: "New" },
-  { key: "pending", label: "Pending" },
-  { key: "approved", label: "Approved" },
-];
-
-const STATUS_STYLES: Record<string, { bg: string; color: string; ring: string }> = {
-  new: { bg: "var(--surface-accent)", color: "var(--brand)", ring: "var(--border-brand)" },
-  pending: { bg: "var(--surface-sunken)", color: "var(--brand-mid)", ring: "var(--border-brand-soft)" },
-  approved: { bg: "var(--brand)", color: "var(--text-inverse)", ring: "var(--border-brand)" },
-};
-
 export function StatusControl({
-  reportId, currentStatus,
-}: { reportId: string; currentStatus: string }) {
+  reportId, currentStatus, submitterEmail,
+}: { reportId: string; currentStatus: string; submitterEmail: string }) {
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState("");
+  const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState(currentStatus);
   const ref = useRef<HTMLDivElement>(null);
@@ -33,21 +25,34 @@ export function StatusControl({
     return () => document.removeEventListener("mousedown", onClick);
   }, [open]);
 
-  function pick(next: string) {
-    setOpen(false);
-    if (next === status) return;
+  function save(next: string) {
+    const before = status;
+    setMessage("");
     setStatus(next);
     startTransition(async () => {
-      const res = await updateStatus(reportId, next);
+      const res = await updateStatus(reportId, next, note);
       if (res.error) {
-        setStatus(currentStatus);
-        alert(res.error);
+        setStatus(before);
+        setMessage(res.error);
+        return;
       }
+      setAsking(false);
+      setNote("");
+      if (next === "changes")
+        setMessage(res.emailed ? `Sent to ${submitterEmail}.` : `Saved, but the email didn't go out. Please write to ${submitterEmail} yourself.`);
     });
   }
 
-  const style = STATUS_STYLES[status] ?? STATUS_STYLES["new"];
-  const label = STATUS_OPTIONS.find((o) => o.key === status)?.label ?? "New";
+  function pick(next: string) {
+    setOpen(false);
+    setMessage("");
+    // Can be picked again to send another note.
+    if (next === "changes") return setAsking(true);
+    setAsking(false);
+    if (next !== status) save(next);
+  }
+
+  const style = statusOf(status);
 
   return (
     <div ref={ref} className="relative">
@@ -65,7 +70,7 @@ export function StatusControl({
         }}
       >
         <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: style.color, opacity: 0.9 }} />
-        {pending ? "Updating…" : label}
+        {pending ? "Updating…" : style.label}
         <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
           <polyline points="6 9 12 15 18 9" />
         </svg>
@@ -74,40 +79,64 @@ export function StatusControl({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 min-w-[160px] rounded-2xl p-1.5 z-50"
+          className="absolute right-0 top-full mt-2 min-w-[180px] rounded-2xl p-1.5 z-50"
           style={{ backgroundColor: "var(--surface-elevated)", boxShadow: "var(--shadow-strong)" }}
         >
-          {STATUS_OPTIONS.map((o) => {
-            const active = o.key === status;
-            const s = STATUS_STYLES[o.key];
-            return (
-              <button
-                key={o.key}
-                type="button"
-                role="menuitem"
-                onClick={() => pick(o.key)}
-                className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors text-left"
-                style={{ color: "var(--text-body)" }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "var(--overlay-hover)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
-              >
-                <span className="flex items-center gap-2">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: s.color }}
-                  />
-                  {o.label}
-                </span>
-                {active && (
-                  <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--brand)" }}>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                )}
-              </button>
-            );
-          })}
+          {REPORT_STATUSES.map((o) => (
+            <button
+              key={o.key}
+              type="button"
+              role="menuitem"
+              onClick={() => pick(o.key)}
+              className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors text-left text-[color:var(--text-body)] hover:bg-[color:var(--overlay-hover)]"
+            >
+              {o.label}
+              {o.key === status && (
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--brand)" }}>
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              )}
+            </button>
+          ))}
         </div>
       )}
+
+      {asking && (
+        <form
+          onSubmit={(e) => { e.preventDefault(); save("changes"); }}
+          className="absolute right-0 top-full mt-2 w-[min(400px,calc(100vw-6rem))] rounded-2xl p-5 z-40"
+          style={{ backgroundColor: "var(--surface-elevated)", boxShadow: "var(--shadow-strong)" }}
+        >
+          <label htmlFor="review-note" className="block text-[15px] font-semibold" style={{ color: "var(--text-heading)" }}>
+            What needs to change?
+          </label>
+          <p className="mt-1 text-[13px] leading-relaxed [overflow-wrap:anywhere]" style={{ color: "var(--text-muted)" }}>
+            We&apos;ll email this to {submitterEmail}. The report won&apos;t be public until you approve it.
+          </p>
+          <textarea
+            id="review-note"
+            required
+            autoFocus
+            rows={5}
+            maxLength={MAX_NOTE}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className="mt-3 w-full rounded-xl px-4 py-3 text-[15px] border focus:outline-none focus:ring-2 text-[color:var(--text-primary)] bg-[color:var(--surface)] border-[color:var(--border-input)] focus:border-[color:var(--border-input-focus)] focus:ring-[color:var(--brand-mid)]/25"
+          />
+          <div className="mt-3 flex justify-end gap-2">
+            <button type="button" onClick={() => setAsking(false)} className="px-4 py-2 rounded-full text-[13px] font-semibold text-[color:var(--text-body)] hover:bg-[color:var(--overlay-hover)]">
+              Cancel
+            </button>
+            <button type="submit" disabled={pending} className="px-5 py-2 rounded-full text-[13px] font-semibold disabled:opacity-60 text-[color:var(--text-inverse)] bg-[color:var(--brand)] hover:bg-[color:var(--brand-strong)]">
+              {pending ? "Sending…" : "Send to school"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <p role="status" className={message ? "absolute right-0 top-full mt-2 w-max max-w-[280px] rounded-xl px-4 py-2.5 text-[13px] z-50 [overflow-wrap:anywhere]" : "sr-only"} style={{ backgroundColor: "var(--surface-elevated)", color: "var(--text-body)", boxShadow: message ? "var(--shadow-strong)" : undefined }}>
+        {message}
+      </p>
     </div>
   );
 }
